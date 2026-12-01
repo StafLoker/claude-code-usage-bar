@@ -1,0 +1,1 @@
+{ "name": "usage-bar", "version": "1.0.0", "description": "Status line: time left in the 5h limit window and current context size in K tokens", "types": "./types/index.d.ts" }
