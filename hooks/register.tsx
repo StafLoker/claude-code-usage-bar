@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { Register } from 'claude-code'
+import type { Register, SessionUsage } from 'claude-code'
 import type { Reading } from '../types'
 
 const REFRESH_MS = 60_000
@@ -28,10 +28,24 @@ function futureOrNull(value: number | null, at: number): number | null {
   return value !== null && value > at ? value : null
 }
 
+function merge(usage: SessionUsage, previous: Reading, at: number): Reading {
+  const window = usage.rateLimits.find(limit => limit.kind === 'five_hour')
+
+  return {
+    percent: window?.percentUsed ?? previous.percent,
+    resetsAt: finiteOrNull(Date.parse(window?.resetsAt ?? '')) ?? futureOrNull(previous.resetsAt, at),
+    tokens: usage.context.tokens ?? previous.tokens,
+  }
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     $.clock.every(REFRESH_MS, async () => {
-      await update($, now, () => $.clock.now())
+      const at = Number(await $.clock.now())
+      const fresh = merge(await $.session.usage(), await read($, last), at)
+
+      await update($, now, () => at)
+      await update($, last, () => fresh)
     })
 
     return next(e)
@@ -39,17 +53,9 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     const usage = await $.session.usage()
-    const window = usage.rateLimits.find(limit => limit.kind === 'five_hour')
     const at = Number(await read($, now)) || Number(await $.clock.now()) || Date.now()
     const { Box, Text } = $.ui.resolve(e)
-    const previous = await read($, last)
-    const fresh: Reading = {
-      percent: window?.percentUsed ?? previous.percent,
-      resetsAt: finiteOrNull(Date.parse(window?.resetsAt ?? '')) ?? futureOrNull(previous.resetsAt, at),
-      tokens: usage.context.tokens ?? previous.tokens,
-    }
-    if (JSON.stringify(fresh) !== JSON.stringify(previous)) await update($, last, () => fresh)
-    const text = formatText(fresh, at)
+    const text = formatText(merge(usage, await read($, last), at), at)
 
     return (
       <Box flexDirection="column">
