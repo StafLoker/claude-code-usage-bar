@@ -12,6 +12,7 @@ const STATUS_LINE = {
 
 function usageOf(on: On, usage: { current: SessionUsage }): void {
   on('session.usage', () => ({ value: usage.current }))
+  on('session.model', () => ({ value: 'claude-opus-5-6' }))
 }
 
 test('draws the full line from live usage', async ($, on) => {
@@ -27,7 +28,7 @@ test('draws the full line from live usage', async ($, on) => {
   const ui = await $.ui.mount(STATUS_LINE)
   const line = await ui.find({ type: 'Text', text: /5h/ })
 
-  expect(line?.text.trim()).toBe('5h ████░░░░░░ 37% · resets 2h05m · ctx 42K')
+  expect(line?.text.trim()).toBe('Opus · 5h ████░░░░░░ 37% · resets 2h05m · ctx 42K')
   await ui.unmount()
 })
 
@@ -38,7 +39,7 @@ test('missing usage shows dashes, never NaN', async ($, on) => {
   const ui = await $.ui.mount(STATUS_LINE)
   const line = await ui.find({ type: 'Text', text: /5h/ })
 
-  expect(line?.text.trim()).toBe('5h ██████████ 150% · resets -- · ctx --')
+  expect(line?.text.trim()).toBe('Opus · 5h ██████████ 150% · resets -- · ctx --')
   await ui.unmount()
 })
 
@@ -61,7 +62,7 @@ test('after a tick, a render with no usage keeps the last good reading', async (
   const ui = await $.ui.mount(STATUS_LINE)
   const line = await ui.find({ type: 'Text', text: /5h/ })
 
-  expect(line?.text.trim()).toBe('5h █████░░░░░ 50% · resets 0h59m · ctx 10K')
+  expect(line?.text.trim()).toBe('Opus · 5h █████░░░░░ 50% · resets 0h59m · ctx 10K')
   await ui.unmount()
 })
 
@@ -85,7 +86,7 @@ test('a reset time already past is dropped, not shown as 0h00m forever', async (
   const ui = await $.ui.mount(STATUS_LINE)
   const line = await ui.find({ type: 'Text', text: /5h/ })
 
-  expect(line?.text.trim()).toBe('5h █████░░░░░ 50% · resets -- · ctx 10K')
+  expect(line?.text.trim()).toBe('Opus · 5h █████░░░░░ 50% · resets -- · ctx 10K')
   await ui.unmount()
 })
 
@@ -102,6 +103,6 @@ test('only a seven_day window: five-hour part shows dashes', async ($, on) => {
   const ui = await $.ui.mount(STATUS_LINE)
   const line = await ui.find({ type: 'Text', text: /5h/ })
 
-  expect(line?.text.trim()).toBe('5h -- · resets -- · ctx 1K')
+  expect(line?.text.trim()).toBe('Opus · 5h -- · resets -- · ctx 1K')
   await ui.unmount()
 })

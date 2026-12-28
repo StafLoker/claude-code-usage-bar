@@ -17,6 +17,7 @@
 
 # Features
 
+- `Opus`: the model family the session is using (Opus, Sonnet, Haiku or Fable).
 - `5h ███░░░░░░░ 34%`: how much of the 5-hour usage window you have used.
 - `resets 2h09m`: time left until that window resets.
 - `ctx 45K`: tokens in the current context.
